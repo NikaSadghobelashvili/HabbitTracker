@@ -1,0 +1,49 @@
+Design and Architecture
+
+The project follows a clean, layered architecture with separation of concerns:
+
+- Domain layer (habit_tracker/domain/):
+  Contains the core entities Habit, HabitLog, and the HabitType enum.
+  Pure dataclasses/enums, independent of any framework.
+  Defines three habit types: BOOLEAN (done/not done), NUMERIC (measurable values),
+  and COMPOSITE (parent habits whose completion depends on all children being complete).
+
+- Repository layer (habit_tracker/repositories/):
+  Uses the Repository pattern. HabitRepository and HabitLogRepository define
+  abstract interfaces for persistence (repositories/base.py).
+  In-memory implementations (repositories/in_memory.py) provide a simple storage
+  backend that can later be replaced by a real database without changing business logic.
+  Includes SimpleIdGenerator for ID generation.
+
+- Service layer (habit_tracker/services/):
+  HabitService (services/habit_service.py) is an application service that coordinates
+  creating/updating habits, sub-habits, logging, and statistics calculation.
+  It depends only on repository interfaces and follows SOLID principles.
+  
+  Statistics subsystem (services/statistics.py) uses the Strategy pattern.
+  StatsCalculator is the strategy interface, with BooleanStatsCalculator,
+  NumericStatsCalculator, and composite habit logic providing different calculation
+  strategies selected by StatisticsService. This makes adding new habit types or
+  statistics behavior straightforward.
+
+- API layer (habit_tracker/api.py, habit_tracker/api_schemas.py, main.py):
+  FastAPI endpoints expose a RESTful API for habits, logs, sub-habits, and stats.
+  Pydantic models (request/response schemas in api_schemas.py) are kept separate
+  from domain models. Dependency injection (FastAPI's Depends) wires the in-memory
+  repositories and services together.
+
+Testing Architecture:
+
+The test suite mirrors the production code structure with layered organization:
+
+- tests/domain/: Tests for domain models and types (Habit, HabitLog, HabitType)
+- tests/repositories/: Tests for repository implementations (ID generation, CRUD operations,
+  date range filtering)
+- tests/services/: Tests for business logic (HabitService operations, statistics calculators,
+  composite habit validation)
+- tests/api/: Integration tests for REST endpoints (request/response validation, error handling)
+
+This structure keeps the core domain logic independent from the web framework and
+storage details, making the system easier to test, extend, and maintain. The layered
+organization makes it clear where each piece of functionality belongs and facilitates
+parallel development and testing.
