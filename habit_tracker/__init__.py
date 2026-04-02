@@ -1,0 +1,3 @@
+"""Smart Habit Tracker package."""
+
+
